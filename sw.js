@@ -1,4 +1,4 @@
-const VERSION='plans-v4';
+const VERSION='plans-v5';
 const SHELL=['./','./index.html','./plan.html','./gate.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(VERSION);await Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));await self.skipWaiting();})());});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.indexOf('plans-')===0&&k!==VERSION).map(k=>caches.delete(k)));await self.clients.claim();})());});

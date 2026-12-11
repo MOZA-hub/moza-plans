@@ -1,17 +1,19 @@
 /* ============================================================
-   قفل خطط MOZA — الفتح عن طريق سيرفر الأكواد بس.
-   مفيش أي كود ثابت هنا ولا كود افتراضي ولا كود طوارئ:
-   الطريق الوحيد للفتح هو رد السيرفر بـ200. لو السيرفر مش راضي يرد،
-   اللي فتح الخطة قبل كده بيفضل فاتح من جهازه، والباقي بيستنى.
+   قفل خطط MOZA — الفتح والمحتوى من سيرفر الأكواد بس.
+   مفيش أي كود ثابت هنا ولا كود افتراضي ولا كود طوارئ،
+   ومحتوى الخطة نفسه مش موجود في أي ملف على الموقع:
+   السيرفر بيبعته بعد الكود الصح، والجهاز بيخزّنه للأوفلاين.
    ============================================================ */
 (function () {
   var WORKER = 'https://moza-codes.moza-moza11222.workers.dev';
 
   var params = new URLSearchParams(location.search);
-  var plan = (params.get('plan') || '').trim().toLowerCase();
+  var rawPlan = (params.get('plan') || '').trim();
+  var plan = rawPlan.toLowerCase();
   if (!plan) return;
 
   var KEY = 'moza-plan.unlocked.' + plan;
+  var CONTENT_KEY = 'moza-plan.content.' + plan;
 
   function isOpen() {
     try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
@@ -19,23 +21,29 @@
   function markOpen() {
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
   }
-
-  /* الخطة نفسها مش موجودة في الصفحة: بنحمّلها بعد الفتح بس */
-  function loadPlan() {
-    var d = document.createElement('script');
-    d.src = 'data.js';
-    d.onload = function () {
-      var a = document.createElement('script');
-      a.src = 'app.js';
-      a.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّب تحديث الصفحة.'); };
-      a.onload = function () { document.documentElement.classList.remove('gate-lock'); };
-      document.body.appendChild(a);
-    };
-    d.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّب تحديث الصفحة.'); };
-    document.body.appendChild(d);
+  function cachedContent() {
+    try {
+      var raw = localStorage.getItem(CONTENT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function storeContent(c) {
+    try { localStorage.setItem(CONTENT_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
-  var box, input, msg, btn;
+  /* الخطة نفسها بتيجي من السيرفر أو من كاش الجهاز — مش من ملف عام */
+  function render(content) {
+    window.PLAN_DATA = {};
+    window.PLAN_DATA[rawPlan] = content;
+    window.PLAN_DATA[plan] = content;
+    var a = document.createElement('script');
+    a.src = 'app.js';
+    a.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّب تحديث الصفحة.'); };
+    a.onload = function () { document.documentElement.classList.remove('gate-lock'); };
+    document.body.appendChild(a);
+  }
+
+  var input, msg, btn;
 
   function fail(text) {
     if (!msg) return;
@@ -52,7 +60,7 @@
     wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#050a08;display:flex;align-items:center;' +
       'justify-content:center;padding:20px;font-family:system-ui,Tahoma,sans-serif';
 
-    box = document.createElement('div');
+    var box = document.createElement('div');
     box.style.cssText = 'width:100%;max-width:400px;background:#0b1310;border:1px solid rgba(255,255,255,.09);' +
       'border-radius:20px;padding:22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55);text-align:center';
 
@@ -76,7 +84,6 @@
     input = document.createElement('input');
     input.id = 'gate-input';
     input.type = 'text';
-    input.inputMode = 'text';
     input.autocomplete = 'off';
     input.setAttribute('aria-label', 'الكود');
     input.style.cssText = 'width:100%;background:#101a16;border:1px solid rgba(255,255,255,.12);border-radius:14px;' +
@@ -122,23 +129,26 @@
     msg.style.color = '#8ba69a';
     msg.textContent = 'بنتأكد من الكود…';
 
-    fetch(WORKER + '/burn', {
+    fetch(WORKER + '/unlock', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ plan: plan, code: code })
     }).then(function (r) {
       return r.json().then(function (j) { return { s: r.status, j: j }; });
     }).then(function (res) {
-      if (res.s === 200 && res.j && res.j.ok) {
+      if (res.s === 200 && res.j && res.j.ok && res.j.content) {
         markOpen();
+        storeContent(res.j.content);
         var g = document.getElementById('gate');
         if (g && g.parentNode) g.parentNode.removeChild(g);
         msg = null; btn = null; input = null;
-        loadPlan();
+        render(res.j.content);
       } else if (res.s === 409) {
         fail('الكود ده اتستخدم قبل كده. اطلب كود جديد من معاذ.');
       } else if (res.s === 403) {
         fail('الكود مش صح، جرّب تاني.');
+      } else if (res.s === 404) {
+        fail('الخطة لسه مش جاهزة على السيرفر. كلّم معاذ.');
       } else {
         fail('مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.');
       }
@@ -148,8 +158,14 @@
   }
 
   function start() {
-    if (isOpen()) { loadPlan(); return; }
+    var content = cachedContent();
+    if (isOpen() && content) { render(content); return; }
+
     buildGate();
+    if (isOpen() && !content) {
+      msg.style.color = '#ffc06a';
+      msg.textContent = 'الخطة محتاجة تتحمّل على الجهاز ده مرة واحدة. اكتب الكود اللي معاك.';
+    }
     btn.addEventListener('click', unlock);
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); unlock(); } });
   }
