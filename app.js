@@ -1,5 +1,6 @@
 (function () {
   var DAYS = 20, PER_DAY = 2;
+  if (window.PLAN_DATA) { var _peek = new URLSearchParams(location.search).get('plan'); var _c = window.PLAN_DATA[_peek]; if (_c && _c.perDay) PER_DAY = _c.perDay; }
   var q = new URLSearchParams(location.search);
   var id = q.get('plan') || 'prep3';
   var DATA = (window.PLAN_DATA || {})[id] || (window.PLAN_DATA || {}).prep3;
