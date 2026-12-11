@@ -27,11 +27,11 @@
     d.onload = function () {
       var a = document.createElement('script');
       a.src = 'app.js';
-      a.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّبي تحديث الصفحة.'); };
+      a.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّب تحديث الصفحة.'); };
       a.onload = function () { document.documentElement.classList.remove('gate-lock'); };
       document.body.appendChild(a);
     };
-    d.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّبي تحديث الصفحة.'); };
+    d.onerror = function () { fail('مش قادرين نحمّل الخطة. جرّب تحديث الصفحة.'); };
     document.body.appendChild(d);
   }
 
@@ -48,7 +48,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'gate';
     wrap.setAttribute('role', 'dialog');
-    wrap.setAttribute('aria-label', 'اكتبي كود الفتح');
+    wrap.setAttribute('aria-label', 'كود الفتح');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#050a08;display:flex;align-items:center;' +
       'justify-content:center;padding:20px;font-family:system-ui,Tahoma,sans-serif';
 
@@ -62,7 +62,7 @@
       'border-radius:99px;padding:4px 12px;font-size:11.5px;font-weight:700';
 
     var h = document.createElement('h1');
-    h.textContent = 'اكتبي كود الفتح';
+    h.textContent = 'اكتب كود الفتح';
     h.style.cssText = 'margin:12px 0 6px;font-size:20px;color:#eaf6f0';
 
     var p = document.createElement('p');
@@ -117,7 +117,7 @@
 
   function unlock() {
     var code = normCode(input && input.value);
-    if (!code) { fail('اكتبي الكود الأول.'); return; }
+    if (!code) { fail('اكتب الكود الأول.'); return; }
     if (btn) btn.disabled = true;
     msg.style.color = '#8ba69a';
     msg.textContent = 'بنتأكد من الكود…';
@@ -136,14 +136,14 @@
         msg = null; btn = null; input = null;
         loadPlan();
       } else if (res.s === 409) {
-        fail('الكود ده اتستخدم قبل كده. اطلبي كود جديد من معاذ.');
+        fail('الكود ده اتستخدم قبل كده. اطلب كود جديد من معاذ.');
       } else if (res.s === 403) {
-        fail('الكود مش صح، جرّبي تاني.');
+        fail('الكود مش صح، جرّب تاني.');
       } else {
-        fail('مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.');
+        fail('مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.');
       }
     }).catch(function () {
-      fail('مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.');
+      fail('مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.');
     });
   }
 
