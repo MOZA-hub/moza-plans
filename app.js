@@ -46,6 +46,19 @@
     document.getElementById('pname').textContent = DATA.name;
     document.getElementById('psub').textContent = DATA.sub;
     document.getElementById('src').textContent = 'المصدر: ' + DATA.source;
+    var fl = document.getElementById('flag');
+    if (fl) {
+      if (DATA.flag) {
+        fl.style.display = 'block';
+        var ok = DATA.flag.level === 'مؤكد';
+        fl.style.background = ok ? 'rgba(30,201,138,.12)' : 'rgba(255,170,60,.12)';
+        fl.style.border = '1px solid ' + (ok ? 'rgba(30,201,138,.45)' : 'rgba(255,170,60,.45)');
+        fl.style.color = ok ? '#3ee7a2' : '#ffc06a';
+        fl.textContent = 'حالة قائمة المواد: ' + DATA.flag.level + ' — ' + DATA.flag.note;
+      } else {
+        fl.style.display = 'none';
+      }
+    }
     var back = document.getElementById('backLink');
     if (Object.keys(window.PLAN_DATA).length > 1) back.style.display = 'inline';
     document.getElementById('start').value = S.start;
