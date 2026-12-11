@@ -49,7 +49,13 @@ p.s{margin:2px 0 0;color:var(--muted);font-size:12.5px}
 #alarm b{display:block;font-size:14.5px}
 #alarm span{font-size:12.5px;color:var(--muted)}
 a.back{color:var(--brand2);text-decoration:none;font-size:13px}
+.gate-lock .wrap{display:none}
 </style>
+<script>
+/* قبل أي رسم: لو الخطة مش مفتوحة على الجهاز ده، نخفي المحتوى ونعرض القفل.
+   الخطة نفسها (data.js/app.js) مش بتتحمّل غير بعد الفتح من السيرفر. */
+(function(){try{var p=new URLSearchParams(location.search).get('plan');if(p&&localStorage.getItem('moza-plan.unlocked.'+p.trim().toLowerCase())!=='1'){document.documentElement.className+=' gate-lock';}}catch(e){}})();
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -87,7 +93,6 @@ a.back{color:var(--brand2);text-decoration:none;font-size:13px}
   <button class="btn" id="alarmX">تم</button>
 </div>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="gate.js"></script>
 </body>
 </html>
