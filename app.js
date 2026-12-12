@@ -11,8 +11,8 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- بناء الخطة ---------- */
-  function buildPlan() {
-    var subs = DATA.subjects, days = [], unitIdx = subs.map(function () { return 0; });
+  function buildPlan(subs) {
+    var days = [], unitIdx = subs.map(function () { return 0; });
     for (var d = 0; d < DAYS; d++) {
       var slots = [];
       for (var k = 0; k < PER_DAY; k++) {
@@ -26,7 +26,26 @@
     }
     return days;
   }
-  var PLAN = buildPlan();
+  /* ---------- التخصصات ---------- */
+  var TRACKS = (DATA && DATA.tracks && DATA.tracks.length) ? DATA.tracks : null;
+  if (TRACKS && !S.track) S.track = '';
+  function trackObj() {
+    if (!TRACKS || !S.track) return null;
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === S.track) return TRACKS[i];
+    return null;
+  }
+  function activeSubjects() {
+    var t = trackObj();
+    return (t && t.subjects && t.subjects.length) ? t.subjects : DATA.subjects;
+  }
+  /* التقدم بيتحفظ لكل تخصص لوحده */
+  function doneMap() {
+    if (!TRACKS) return S.done;
+    var k = S.track || '_core';
+    if (!S.done[k] || typeof S.done[k] !== 'object') S.done[k] = {};
+    return S.done[k];
+  }
+  var PLAN = buildPlan(activeSubjects());
 
   function partMins() {
     var per = Math.round(S.hours * 60 / PER_DAY); // دقايق لكل مادة
@@ -45,7 +64,8 @@
   function renderHead() {
     document.title = DATA.name + ' · خطط MOZA';
     document.getElementById('pname').textContent = DATA.name;
-    document.getElementById('psub').textContent = DATA.sub;
+    var _t = trackObj();
+    document.getElementById('psub').textContent = DATA.sub + (_t ? ' · ' + _t.name : (TRACKS ? ' · اختار تخصصك' : ''));
     document.getElementById('src').textContent = 'المصدر: ' + DATA.source;
     var fl = document.getElementById('flag');
     if (fl) {
@@ -70,12 +90,37 @@
     document.getElementById('bellBtn').classList.toggle('on', S.bell);
   }
 
+  function renderTracks() {
+    var card = document.getElementById('trackCard');
+    if (!card) return;
+    if (!TRACKS) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    var box = document.getElementById('trackChips');
+    var html = TRACKS.map(function (t) {
+      return '<button data-t="' + t.id + '" class="' + (S.track === t.id ? 'on' : '') + '">' + t.name + '</button>';
+    }).join('');
+    html += '<button data-t="" class="' + (!S.track ? 'on' : '') + '">المواد المشتركة</button>';
+    box.innerHTML = html;
+    document.getElementById('trackNote').textContent = S.track
+      ? 'خطتك دلوقتي على تخصص: ' + trackObj().name + '. تقدمك في كل تخصص محفوظ لوحده.'
+      : 'اختار تخصصك من فوق عشان الخطة والمواد تبقى بتاعتك. دلوقتي بتشوف المواد المشتركة.';
+    box.querySelectorAll('button[data-t]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.track = b.dataset.t || '';
+        save();
+        PLAN = buildPlan(activeSubjects());
+        renderTracks(); renderHead(); renderDays(); renderProgress();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
   function renderDays() {
-    var pm = partMins(), box = document.getElementById('days');
+    var pm = partMins(), box = document.getElementById('days'), dm = doneMap();
     var today = new Date().getDate();
     box.innerHTML = PLAN.map(function (day) {
       var rows = day.slots.map(function (sl, k) {
-        var a = S.done[key(day.d, k, 's')], b = S.done[key(day.d, k, 'h')];
+        var a = dm[key(day.d, k, 's')], b = dm[key(day.d, k, 'h')];
         return '<div class="subj"><div><div class="sn">' + sl.n + '</div><div class="su">' + sl.u + '</div></div>' +
           '<div class="parts">' +
           '<button class="' + (a ? 'done' : '') + '" data-k="' + key(day.d, k, 's') + '">شرح · ' + fmt(pm.s) + '</button>' +
@@ -88,20 +133,20 @@
     box.querySelectorAll('button[data-k]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.k;
-        if (S.done[k]) delete S.done[k]; else S.done[k] = 1;
+        var d = doneMap(); if (d[k]) delete d[k]; else d[k] = 1;
         save(); renderDays(); renderProgress();
       });
     });
   }
 
   function renderProgress() {
-    var total = DAYS * PER_DAY * 2, got = Object.keys(S.done).length;
+    var dm = doneMap(), total = DAYS * PER_DAY * 2, got = Object.keys(dm).length;
     document.getElementById('pcount').textContent = got + ' / ' + total;
     document.getElementById('pbar').style.width = (total ? (got * 100 / total) : 0) + '%';
     var today = new Date().getDate();
     document.getElementById('pmap').innerHTML = PLAN.map(function (day) {
       var n = 0;
-      for (var k = 0; k < PER_DAY; k++) { if (S.done[key(day.d, k, 's')]) n++; if (S.done[key(day.d, k, 'h')]) n++; }
+      for (var k = 0; k < PER_DAY; k++) { if (dm[key(day.d, k, 's')]) n++; if (dm[key(day.d, k, 'h')]) n++; }
       var cls = n === 0 ? '' : (n >= PER_DAY * 2 ? 'full' : 'part');
       return '<b class="' + cls + (day.d === today ? ' today' : '') + '">' + day.d + '</b>';
     }).join('');
@@ -151,7 +196,8 @@
     document.getElementById('bellNote').textContent = 'الجرس شغال — هيرن قبل المذاكرة بربع ساعة وانت فاتحة الصفحة. لو قفلتيها مفيش حاجة بترن.';
   });
 
-  renderHead(); renderDays(); renderProgress();
+  renderHead();
+  renderTracks(); renderDays(); renderProgress();
   checkBell(); setInterval(checkBell, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBell(); });
   if ('serviceWorker' in navigator) {
