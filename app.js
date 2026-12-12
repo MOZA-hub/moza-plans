@@ -196,6 +196,23 @@
     document.getElementById('bellNote').textContent = 'الجرس شغال — هيرن قبل المذاكرة بربع ساعة وانت فاتحة الصفحة. لو قفلتيها مفيش حاجة بترن.';
   });
 
+  /* ---------- الخطة على جوجل كالندر ---------- */
+  var calBtn = document.getElementById('calBtn');
+  if (calBtn && window.MOZA_CAL) {
+    calBtn.addEventListener('click', function () {
+      window.MOZA_CAL.openSheet({
+        name: (DATA && DATA.name) || 'خطة MOZA',
+        planId: (DATA && DATA.id) || id,
+        pageUrl: location.href.split('#')[0],
+        startTime: S.start,
+        perMins: partMins().per,
+        days: PLAN.map(function (d) {
+          return { d: d.d, slots: d.slots.map(function (s) { return { n: s.n, u: s.u }; }) };
+        })
+      });
+    });
+  }
+
   renderHead();
   renderTracks(); renderDays(); renderProgress();
   checkBell(); setInterval(checkBell, 30000);
