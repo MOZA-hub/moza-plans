@@ -43,6 +43,29 @@
     document.body.appendChild(a);
   }
 
+  /* ---------- علامة مائية بكود العميل (حماية إضافية) ---------- */
+  var WHO_KEY = 'moza-plan.who.' + plan;
+  function markWho(code) { try { localStorage.setItem(WHO_KEY, code); } catch (e) {} }
+  function whoCode() { try { return localStorage.getItem(WHO_KEY) || ''; } catch (e) { return ''; } }
+  function watermark() {
+    try {
+      var who = whoCode();
+      if (!who) return;
+      if (document.querySelector('.moza-wm')) return;
+      var layer = document.createElement('div');
+      layer.className = 'moza-wm';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none';
+      var inner = document.createElement('div');
+      inner.style.cssText = 'position:absolute;inset:-25%;transform:rotate(-27deg);display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;font:700 13px/1.1 system-ui,Tahoma,sans-serif;color:rgba(30,201,138,.18);text-align:center;letter-spacing:.06em';
+      var label = 'MOZA · ' + who, parts = [];
+      for (var i = 0; i < 90; i++) parts.push('<span style="padding:14px 22px;white-space:nowrap">' + label.replace(/[<>&]/g, '') + '</span>');
+      inner.innerHTML = parts.join('');
+      layer.appendChild(inner);
+      document.body.appendChild(layer);
+    } catch (e) {}
+  }
+
   var input, msg, btn;
 
   function fail(text) {
@@ -138,6 +161,7 @@
     }).then(function (res) {
       if (res.s === 200 && res.j && res.j.ok && res.j.content) {
         markOpen();
+        markWho(code);
         storeContent(res.j.content);
         var g = document.getElementById('gate');
         if (g && g.parentNode) g.parentNode.removeChild(g);
@@ -159,7 +183,7 @@
 
   function start() {
     var content = cachedContent();
-    if (isOpen() && content) { render(content); return; }
+    if (isOpen() && content) { render(content); watermark(); return; }
 
     buildGate();
     if (isOpen() && !content) {
